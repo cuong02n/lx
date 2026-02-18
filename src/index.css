@@ -461,7 +461,85 @@ body {
   margin-top: 8px;
   color: rgba(255, 240, 160, 0.7);
   font-size: 0.95rem;
+  min-height: 1.4em;
+  transition: all 0.3s;
 }
+
+/* ===== SLOT MACHINE DISPLAY ===== */
+.slot-display {
+  background: rgba(0, 0, 0, 0.4);
+  border: 2px solid rgba(218, 165, 32, 0.4);
+  border-radius: 16px;
+  padding: 16px 32px;
+  min-width: 240px;
+  text-align: center;
+  backdrop-filter: blur(10px);
+  transition: all 0.2s;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.slot-display.rolling {
+  border-color: var(--gold-bright);
+  box-shadow:
+    0 0 20px rgba(255, 215, 0, 0.4),
+    0 4px 20px rgba(0, 0, 0, 0.3);
+  animation: slot-flicker 0.08s linear infinite;
+}
+
+.slot-display.stopping {
+  border-color: #fff;
+  box-shadow: 0 0 30px rgba(255, 255, 255, 0.5);
+  animation: slot-stop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes slot-flicker {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@keyframes slot-stop {
+  0% {
+    transform: scale(1.05);
+  }
+
+  60% {
+    transform: scale(0.97);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.slot-placeholder {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 900;
+  color: rgba(255, 240, 160, 0.3);
+  letter-spacing: 6px;
+}
+
+.slot-amount {
+  font-family: var(--font-display);
+  font-size: clamp(1.4rem, 5vw, 2rem);
+  font-weight: 900;
+  color: var(--gold-bright);
+  text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+  letter-spacing: 1px;
+}
+
+/* Rolling: shake envelope */
+.phase-rolling .envelope-wrapper {
+  animation: shake 0.12s ease-in-out infinite;
+}
+
 
 /* Envelope button */
 .envelope-area {
@@ -932,4 +1010,36 @@ body {
 ::-webkit-scrollbar-thumb {
   background: rgba(218, 165, 32, 0.4);
   border-radius: 3px;
+}
+
+/* ===== TOAST WARNING ===== */
+.toast-warning {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  background: linear-gradient(135deg, #B8860B, #DAA520);
+  color: #2C1810;
+  font-weight: 700;
+  font-size: 1rem;
+  padding: 14px 24px;
+  border-radius: 50px;
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.4),
+    0 0 0 2px rgba(255, 215, 0, 0.5);
+  white-space: nowrap;
+  animation: toast-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes toast-in {
+  from {
+    transform: translateX(-50%) translateY(-60px);
+    opacity: 0;
+  }
+
+  to {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
 }

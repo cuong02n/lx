@@ -57,6 +57,8 @@ export async function saveToJSONBin(result) {
         Hanh: {
             amount: result.amount,
             drawnAt: result.drawnAt,
+
+            timestamps: result.timestamps ?? null,
             ip,
             device: {
                 type: device.deviceType,

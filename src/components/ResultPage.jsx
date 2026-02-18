@@ -36,32 +36,40 @@ export default function ResultPage({ result, alreadyDrawn, onReset }) {
         hasLaunched.current = true
 
         import('canvas-confetti').then(({ default: confetti }) => {
-            const duration = tier === 'jackpot' ? 5000 : 3000
-            const end = Date.now() + duration
+            const colors = tier === 'jackpot'
+                ? ['#FFD700', '#FF4500', '#FF6347', '#FFA500', '#fff']
+                : ['#FF0000', '#FFD700', '#FF6B6B', '#FFF0A0', '#fff']
 
-            const colors =
-                tier === 'jackpot'
-                    ? ['#FFD700', '#FF4500', '#FF6347', '#FFD700', '#FFA500']
-                    : ['#FF0000', '#FFD700', '#FF6B6B', '#FFF0A0']
+            // Pháo hoa: bắn từ trung tâm lên
+            const firework = (x, y) => confetti({
+                particleCount: tier === 'jackpot' ? 120 : 80,
+                startVelocity: 45,
+                spread: 360,
+                ticks: 80,
+                origin: { x, y },
+                colors,
+                shapes: ['circle', 'square'],
+                scalar: 1.1,
+            })
 
-            const frame = () => {
-                confetti({
-                    particleCount: tier === 'jackpot' ? 6 : 3,
-                    angle: 60,
-                    spread: 55,
-                    origin: { x: 0 },
-                    colors,
-                })
-                confetti({
-                    particleCount: tier === 'jackpot' ? 6 : 3,
-                    angle: 120,
-                    spread: 55,
-                    origin: { x: 1 },
-                    colors,
-                })
-                if (Date.now() < end) requestAnimationFrame(frame)
+            // Bắn ngay lập tức từ giữa
+            firework(0.5, 0.5)
+
+            // Bắn thêm từ 2 bên sau 300ms
+            setTimeout(() => {
+                firework(0.2, 0.6)
+                firework(0.8, 0.6)
+            }, 300)
+
+            if (tier === 'jackpot') {
+                // Jackpot: thêm nhiều đợt
+                setTimeout(() => firework(0.5, 0.3), 600)
+                setTimeout(() => {
+                    firework(0.1, 0.5)
+                    firework(0.9, 0.5)
+                }, 900)
+                setTimeout(() => firework(0.5, 0.6), 1200)
             }
-            frame()
         })
     }, [tier])
 
@@ -82,7 +90,7 @@ export default function ResultPage({ result, alreadyDrawn, onReset }) {
                         <span className="name-highlight">Hạnh !!</span> {tier === 'jackpot' ? '🎆' : '🎉'}
                     </h2>
                     <p className="result-congrats">
-                        {tier === 'jackpot' ? 'JACKPOT! Đại may mắn năm nay rồi!' : 'Chúc mừng! Đây là lì xì của em năm nay!'}
+                        {tier === 'jackpot' ? 'JACKPOT! Năm nay đại phát! 🎆' : 'Anh gửi chút lộc đầu năm 🧧'}
                     </p>
                 </div>
 
@@ -96,7 +104,10 @@ export default function ResultPage({ result, alreadyDrawn, onReset }) {
                 </div>
 
                 <div className="result-message">
-                    <p>{result.message}</p>
+                    <p>{tier === 'jackpot'
+                        ? 'JACKPOT! Năm nay đại phát! Chúc em vạn sự như ý! 🎆'
+                        : 'Chúc em năm mới an khang thịnh vượng, vạn sự như ý! 🌸'}
+                    </p>
                 </div>
 
 

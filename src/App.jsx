@@ -1,24 +1,25 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import EnvelopePage from './components/EnvelopePage'
 import ResultPage from './components/ResultPage'
 import { saveToJSONBin, loadFromJSONBin } from './services/jsonbin'
 
-// Danh sách phong bì lì xì với số tiền ngẫu nhiên
+// Bell curve: càng xa 200k càng hiếm, max 400k
+// 100k  150k  200k  250k  300k  350k  400k
 const ENVELOPES = [
-    { amount: 50000, message: 'Chúc mừng năm mới! Vạn sự như ý! 🎊' },
-    { amount: 100000, message: 'Năm mới phát tài phát lộc! 💰' },
-    { amount: 200000, message: 'Chúc bạn năm mới an khang thịnh vượng! 🌟' },
-    { amount: 500000, message: 'Đại cát đại lợi! Tiền vào như nước! 🎉' },
-    { amount: 20000, message: 'Chúc mừng năm mới! Sức khỏe dồi dào! 🌺' },
-    { amount: 150000, message: 'Năm mới vui vẻ, hạnh phúc tràn đầy! 🏮' },
-    { amount: 300000, message: 'Phúc lộc thọ! Năm mới bình an! ✨' },
-    { amount: 1000000, message: 'JACKPOT! Năm nay đại phát! Cực kỳ may mắn! 🎆' },
-    { amount: 88000, message: 'Số 8 - Phát tài! Chúc mừng năm mới! 🧧' },
-    { amount: 168000, message: 'Nhất lộc nhị phúc! Năm mới thịnh vượng! 🌸' },
+    { amount: 100000 },
+    { amount: 150000 },
+    { amount: 200000 },
+    { amount: 250000 },
+    { amount: 300000 },
+    { amount: 350000 },
+    { amount: 400000 },
 ]
 
+const STORAGE_KEY = 'lixi_2026_drawn'
+
 function getRandomEnvelope() {
-    const weights = [15, 20, 15, 8, 15, 12, 10, 1, 12, 12]
+    //         100  150  200  250  300  350  400
+    const weights = [8, 16, 45, 15, 8, 5, 3]
     const totalWeight = weights.reduce((a, b) => a + b, 0)
     let random = Math.random() * totalWeight
     for (let i = 0; i < weights.length; i++) {
@@ -42,43 +43,96 @@ function getBanknotes(amount) {
     return notes
 }
 
+function parseHanhData(data) {
+    const hanh = data.Hanh
+    return {
+        amount: hanh.amount,
+        drawnAt: hanh.drawnAt,
+        banknotes: getBanknotes(hanh.amount),
+    }
+}
+
 export default function App() {
     const [page, setPage] = useState('loading') // 'loading' | 'envelope' | 'result'
     const [result, setResult] = useState(null)
+    const [toast, setToast] = useState(null)
+    const envelopeLoadTimeRef = useRef(null) // thời điểm Hạnh vào trang bốc
+    const firstRollAtRef = useRef(null)       // thời điểm bấm quay lần 1
+    const stopAtRef = useRef(null)            // thời điểm bấm dừng
 
-    // Khi mở app: đọc từ JSONBin để kiểm tra đã bốc chưa
-    useEffect(() => {
-        loadFromJSONBin().then(({ success, data }) => {
-            if (success && data?.Hanh?.amount) {
-                // Đã bốc rồi → hiển thị kết quả
-                const hanh = data.Hanh
-                setResult({
-                    amount: hanh.amount,
-                    message: hanh.message || '',
-                    drawnAt: hanh.drawnAt,
-                    banknotes: getBanknotes(hanh.amount),
-                })
+    const showToast = (msg) => {
+        setToast(msg)
+        setTimeout(() => setToast(null), 4000)
+    }
+
+    // Check JSONBin và cập nhật state
+    const checkServer = useCallback(async (isInitial = false) => {
+        const { success, data } = await loadFromJSONBin()
+        if (success && data?.Hanh?.amount) {
+            if (isInitial) {
+                setResult(parseHanhData(data))
                 setPage('result')
             } else {
-                // Chưa bốc → vào trang bốc
-                setPage('envelope')
+                const amount = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(data.Hanh.amount)
+                showToast(`Hạnh à, em đã bốc rồi, lì xì của em là ${amount} nhé 🧧`)
+                setTimeout(() => {
+                    setResult(parseHanhData(data))
+                    setPage('result')
+                }, 3000)
             }
-        })
+            return true // đã có data
+        }
+        return false
     }, [])
 
-    const handleDraw = () => {
-        const envelope = getRandomEnvelope()
-        const banknotes = getBanknotes(envelope.amount)
+    // Load lần đầu khi mở app / reload
+    useEffect(() => {
+        checkServer(true).then((hasData) => {
+            if (!hasData) {
+                setPage('envelope')
+                envelopeLoadTimeRef.current = new Date().toISOString() // bắt đầu đếm giờ
+            }
+        })
+    }, [checkServer])
+
+    // Poll mỗi 1 giây khi đang ở trang envelope
+    useEffect(() => {
+        if (page !== 'envelope') return
+        const interval = setInterval(() => checkServer(false), 1000)
+        return () => clearInterval(interval)
+    }, [page, checkServer])
+
+    // Check khi tab được focus lại (switch tab / push từ tab khác)
+    useEffect(() => {
+        if (page !== 'envelope') return
+        const onVisible = () => {
+            if (document.visibilityState === 'visible') checkServer(false)
+        }
+        document.addEventListener('visibilitychange', onVisible)
+        return () => document.removeEventListener('visibilitychange', onVisible)
+    }, [page, checkServer])
+
+    const handleDraw = (amount, stopAt) => {
+        const banknotes = getBanknotes(amount)
         const data = {
-            amount: envelope.amount,
-            message: envelope.message,
+            amount,
             banknotes,
             drawnAt: new Date().toISOString(),
+            timestamps: {
+                firstVisitAt: envelopeLoadTimeRef.current,
+                firstRollAt: firstRollAtRef.current,
+                stopAt,
+            },
         }
         setResult(data)
         setPage('result')
-        // Lưu lên JSONBin
         saveToJSONBin(data)
+    }
+
+    // Tính kết quả trước khi rolling bắt đầu
+    const handleStartRoll = () => {
+        firstRollAtRef.current = new Date().toISOString()
+        return getRandomEnvelope().amount
     }
 
     if (page === 'loading') {
@@ -94,8 +148,15 @@ export default function App() {
 
     return (
         <div className="app">
+            {/* Toast cảnh báo */}
+            {toast && (
+                <div className="toast-warning">
+                    {toast}
+                </div>
+            )}
+
             {page === 'envelope' && (
-                <EnvelopePage onDraw={handleDraw} />
+                <EnvelopePage onDraw={handleDraw} onStartRoll={handleStartRoll} />
             )}
             {page === 'result' && result && (
                 <ResultPage
