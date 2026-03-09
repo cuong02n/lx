@@ -87,7 +87,7 @@ export default function ResultPage({ result, alreadyDrawn, onReset }) {
                 <div className="result-header">
                     <div className="result-envelope-icon">🧧</div>
                     <h2 className="result-name">
-                        <span className="name-highlight">Hạnh !!</span> {tier === 'jackpot' ? '🎆' : '🎉'}
+                        <span className="name-highlight">Thảo !!</span> {tier === 'jackpot' ? '🎆' : '🎉'}
                     </h2>
                     <p className="result-congrats">
                         {tier === 'jackpot' ? 'JACKPOT! Năm nay đại phát! 🎆' : 'Anh gửi chút lộc đầu năm 🧧'}

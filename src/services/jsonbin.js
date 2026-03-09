@@ -1,7 +1,7 @@
 // =============================================
 // CẤU HÌNH JSONBIN
 // =============================================
-const JSONBIN_BIN_ID = '6995f5d2' + 'd0ea881f' + '40c47b5a'
+const JSONBIN_BIN_ID = '69aee839d0ea881f4000d600'
 const JSONBIN_API_KEY = '$2a$10$' + '/lnsK75rmzD2k/vJC6nY' + 'BOI2BTgNZK/5tdgar3F9nc68yAGw3QfT.'
 const JSONBIN_URL = `https://api.jsonbin.io/v3/b/${JSONBIN_BIN_ID}`
 
@@ -48,13 +48,13 @@ function parseDevice(ua) {
     return { os, browser, deviceType }
 }
 
-// Lưu kết quả lên JSONBin với format { "Hanh": { ...data } }
+// Lưu kết quả lên JSONBin với format { "Thao": { ...data } }
 export async function saveToJSONBin(result) {
     const ip = await getPublicIP()
     const device = parseDevice(navigator.userAgent)
 
     const payload = {
-        Hanh: {
+        Thao: {
             amount: result.amount,
             drawnAt: result.drawnAt,
 

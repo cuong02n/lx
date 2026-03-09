@@ -57,7 +57,7 @@ export default function EnvelopePage({ onDraw, onStartRoll }) {
             <FloatingParticles />
             <div className="envelope-content">
                 <div className="greeting">
-                    <h1 className="greeting-name">Hạnh à,</h1>
+                    <h1 className="greeting-name">Thảo à,</h1>
                     <p className="subtitle">🎊 Chúc Mừng Năm Mới 2026 🎊</p>
                     <p className="greeting-sub">
                         {phase === 'idle' && 'Nhấn vào phong bì để bốc lì xì! 🎁'}

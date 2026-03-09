@@ -3,23 +3,22 @@ import EnvelopePage from './components/EnvelopePage'
 import ResultPage from './components/ResultPage'
 import { saveToJSONBin, loadFromJSONBin } from './services/jsonbin'
 
-// Bell curve: càng xa 200k càng hiếm, max 400k
-// 100k  150k  200k  250k  300k  350k  400k
+// Bell curve: càng xa 200k càng hiếm
+// 50k  100k  150k  200k  250k  300k  400k
 const ENVELOPES = [
+    { amount: 50000 },
     { amount: 100000 },
     { amount: 150000 },
     { amount: 200000 },
     { amount: 250000 },
     { amount: 300000 },
-    { amount: 350000 },
     { amount: 400000 },
 ]
 
 const STORAGE_KEY = 'lixi_2026_drawn'
-
 function getRandomEnvelope() {
-    //         100  150  200  250  300  350  400
-    const weights = [8, 16, 45, 15, 8, 5, 3]
+    //         50   100  150  200  250  300  400
+    const weights = [20, 10, 40, 15, 8, 5, 2]
     const totalWeight = weights.reduce((a, b) => a + b, 0)
     let random = Math.random() * totalWeight
     for (let i = 0; i < weights.length; i++) {
@@ -43,12 +42,12 @@ function getBanknotes(amount) {
     return notes
 }
 
-function parseHanhData(data) {
-    const hanh = data.Hanh
+function parseThaoData(data) {
+    const thao = data.Thao
     return {
-        amount: hanh.amount,
-        drawnAt: hanh.drawnAt,
-        banknotes: getBanknotes(hanh.amount),
+        amount: thao.amount,
+        drawnAt: thao.drawnAt,
+        banknotes: getBanknotes(thao.amount),
     }
 }
 
@@ -56,7 +55,7 @@ export default function App() {
     const [page, setPage] = useState('loading') // 'loading' | 'envelope' | 'result'
     const [result, setResult] = useState(null)
     const [toast, setToast] = useState(null)
-    const envelopeLoadTimeRef = useRef(null) // thời điểm Hạnh vào trang bốc
+    const envelopeLoadTimeRef = useRef(null) // thời điểm Thảo vào trang bốc
     const firstRollAtRef = useRef(null)       // thời điểm bấm quay lần 1
     const stopAtRef = useRef(null)            // thời điểm bấm dừng
 
@@ -68,15 +67,15 @@ export default function App() {
     // Check JSONBin và cập nhật state
     const checkServer = useCallback(async (isInitial = false) => {
         const { success, data } = await loadFromJSONBin()
-        if (success && data?.Hanh?.amount) {
+        if (success && data?.Thao?.amount) {
             if (isInitial) {
-                setResult(parseHanhData(data))
+                setResult(parseThaoData(data))
                 setPage('result')
             } else {
-                const amount = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(data.Hanh.amount)
-                showToast(`Hạnh à, em đã bốc rồi, lì xì của em là ${amount} nhé 🧧`)
+                const amount = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(data.Thao.amount)
+                showToast(`Thảo à, em đã bốc rồi, lì xì của em là ${amount} nhé 🧧`)
                 setTimeout(() => {
-                    setResult(parseHanhData(data))
+                    setResult(parseThaoData(data))
                     setPage('result')
                 }, 3000)
             }
